@@ -2,10 +2,13 @@ resources:
   jobs:
     pipeline_sismico:
       name: pipeline_sismico
+      max_concurrent_runs: 1
 
       parameters:
         - name: ano
           default: ${var.ano}
+        - name: extrair
+          default: "nao"
 
       tasks:
         # Bronze: as duas fontes em paralelo (tabelas e checkpoints separados)
@@ -15,7 +18,7 @@ resources:
             base_parameters:
               fonte: usgs
               ano: "{{job.parameters.ano}}"
-              extrair: sim
+              extrair: "{{job.parameters.extrair}}"
 
         - task_key: bronze_emsc
           notebook_task:
@@ -23,7 +26,7 @@ resources:
             base_parameters:
               fonte: emsc
               ano: "{{job.parameters.ano}}"
-              extrair: sim
+              extrair: "{{job.parameters.extrair}}"
 
         # Silver: em sequência, para os dois MERGE não disputarem sismos.silver.eventos
         - task_key: silver_usgs

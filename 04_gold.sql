@@ -270,3 +270,22 @@ FROM sismos.gold.terremotos_por_regiao
 GROUP BY regiao
 ORDER BY greatest(coalesce(usgs_m5, 0), coalesce(emsc_m5, 0)) DESC
 LIMIT 20
+
+-- COMMAND ----------
+
+-- MAGIC %md
+-- MAGIC ## 6 · Conferência das três Gold
+-- MAGIC Cada Gold reparte os mesmos terremotos de um jeito diferente, então a soma de `terremotos` em cada uma tem que
+-- MAGIC bater com a Silver (só `tipo = 'earthquake'`). As quatro colunas devem ter o mesmo número em cada linha. Coluna
+-- MAGIC diferente significa que alguma Gold perdeu ou duplicou linhas.
+
+-- COMMAND ----------
+
+SELECT s.fonte,
+       s.na_silver,
+       (SELECT sum(terremotos) FROM sismos.gold.terremotos_por_mes       WHERE fonte = s.fonte) AS por_mes,
+       (SELECT sum(terremotos) FROM sismos.gold.terremotos_por_magnitude WHERE fonte = s.fonte) AS por_magnitude,
+       (SELECT sum(terremotos) FROM sismos.gold.terremotos_por_regiao    WHERE fonte = s.fonte) AS por_regiao
+FROM (SELECT fonte, count(*) AS na_silver FROM sismos.silver.eventos
+      WHERE tipo = 'earthquake' GROUP BY fonte) AS s
+ORDER BY s.fonte
