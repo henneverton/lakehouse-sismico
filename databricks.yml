@@ -1,0 +1,17 @@
+bundle:
+  name: lakehouse-sismico
+
+include:
+  - resources/*.yml
+
+variables:
+  ano:
+    description: Ano a extrair das APIs na Bronze
+    default: "2025"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      profile: lakehouse

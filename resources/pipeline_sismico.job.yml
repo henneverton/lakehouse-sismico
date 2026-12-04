@@ -1,0 +1,53 @@
+resources:
+  jobs:
+    pipeline_sismico:
+      name: pipeline_sismico
+
+      parameters:
+        - name: ano
+          default: ${var.ano}
+
+      tasks:
+        # Bronze: as duas fontes em paralelo (tabelas e checkpoints separados)
+        - task_key: bronze_usgs
+          notebook_task:
+            notebook_path: ../bronze_ingestao.py
+            base_parameters:
+              fonte: usgs
+              ano: "{{job.parameters.ano}}"
+              extrair: sim
+
+        - task_key: bronze_emsc
+          notebook_task:
+            notebook_path: ../bronze_ingestao.py
+            base_parameters:
+              fonte: emsc
+              ano: "{{job.parameters.ano}}"
+              extrair: sim
+
+        # Silver: em sequência, para os dois MERGE não disputarem sismos.silver.eventos
+        - task_key: silver_usgs
+          depends_on:
+            - task_key: bronze_usgs
+          notebook_task:
+            notebook_path: ../03_silver.py
+            base_parameters:
+              fonte: usgs
+              simular_revisao: nao
+
+        - task_key: silver_emsc
+          depends_on:
+            - task_key: bronze_emsc
+            - task_key: silver_usgs
+          notebook_task:
+            notebook_path: ../03_silver.py
+            base_parameters:
+              fonte: emsc
+              simular_revisao: nao
+
+        # Gold: recalcula as três tabelas a partir da Silver
+        - task_key: gold
+          depends_on:
+            - task_key: silver_emsc
+          notebook_task:
+            notebook_path: ../04_gold.sql
